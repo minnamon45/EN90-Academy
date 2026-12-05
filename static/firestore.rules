@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // User-owned documents: the document id is the uid, or "<uid>_<something>".
+    match /{col}/{docId} {
+      allow read, write: if request.auth != null
+        && col in ['users','user_progress','user_settings','achievements']
+        && docId == request.auth.uid;
+      allow read, write: if request.auth != null
+        && col in ['quiz_results','study_sessions','weekly_reports','notifications']
+        && docId.matches('^' + request.auth.uid + '_.*$');
+    }
+    // Lesson content ships inside the app bundle. If you later move content to Firestore, it is read-only for signed-in users:
+    match /{col}/{docId} {
+      allow read: if request.auth != null && col in ['learning_days','lessons','vocabulary','resources','exercises','quizzes'];
+      allow write: if false;
+    }
+  }
+}
